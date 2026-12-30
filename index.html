@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SB Voice Studio — Anime AI Voice Cloner</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131823;
+      --border: #232c3f;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --danger: #f43f5e;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .header { text-align: center; padding: 12px 0 18px; }
+    .header h1 { margin: 0; font-size: 1.5rem; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .header p { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--accent); display: flex; align-items: center; justify-content: space-between; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="url"], textarea, select {
+      width: 100%; background: #0f131c; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; margin-bottom: 12px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tag-btn {
+      background: #1a2233; border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer; transition: 0.2s;
+    }
+    .tag-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; background: linear-gradient(90deg, var(--accent), var(--accent2));
+      color: #0b0e14; transition: opacity 0.2s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); width: auto; padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; cursor: pointer; }
+    .char-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .char-chip {
+      background: #182132; border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .char-chip.active { border-color: var(--accent); background: rgba(56,189,248,0.12); color: var(--accent); }
+    .char-chip span.del { color: var(--danger); font-weight: bold; }
+    .slider-wrap { margin-bottom: 12px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .status { font-size: 0.82rem; color: var(--muted); margin-top: 10px; text-align: center; }
+    audio { width: 100%; margin-top: 12px; }
+    .download-link {
+      display: none; text-align: center; margin-top: 10px; padding: 10px;
+      border-radius: 10px; border: 1px solid var(--accent); color: var(--accent);
+      text-decoration: none; font-size: 0.88rem; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>SB Anime Voice Studio</h1>
+      <p>Character Cloning • Emotion Tags • Pitch & Studio FX • Powered by Colab F5-TTS</p>
+    </div>
+
+    <!-- Backend URL Card -->
+    <div class="card">
+      <h2>1. Colab Backend Connection</h2>
+      <label>Cloudflare TryCloudflare URL (Colab mathi copy kareli link)</label>
+      <input type="url" id="apiUrl" placeholder="https://xxxx-xxxx.trycloudflare.com" />
+    </div>
+
+    <!-- Import Character Card -->
+    <div class="card">
+      <h2>
+        2. Import Character Voice
+        <button class="btn-secondary" id="saveCharBtn" type="button">+ Save Preset</button>
+      </h2>
+      <div class="row">
+        <div>
+          <label>Character Name (e.g. Madara, Kaito Ren)</label>
+          <input type="text" id="charName" placeholder="Madara Uchiha" />
+        </div>
+        <div>
+          <label>Reference Audio (5–15 sec, clean .wav/.mp3)</label>
+          <input type="file" id="refAudio" accept="audio/*" style="color:var(--text); font-size:0.82rem; margin-bottom:12px;" />
+        </div>
+      </div>
+      <label>Reference Text (Sample clip ma character shu bole chhe? Exact lakho)</label>
+      <input type="text" id="refText" placeholder="Wake up to reality. Nothing ever goes as planned..." />
+      <div class="char-list" id="charList"></div>
+    </div>
+
+    <!-- Dialogue & Emotions Card -->
+    <div class="card">
+      <h2>3. Dialogue & Emotion Tags</h2>
+      <div class="tags">
+        <button class="tag-btn" type="button" data-tag="[calm] ">😌 Calm</button>
+        <button class="tag-btn" type="button" data-tag="[angry] ">😡 Angry</button>
+        <button class="tag-btn" type="button" data-tag="[whisper] ">🤫 Whisper</button>
+        <button class="tag-btn" type="button" data-tag="[laugh] ">😏 Evil Laugh</button>
+        <button class="tag-btn" type="button" data-tag="[epic] ">🔥 Epic</button>
+        <button class="tag-btn" type="button" data-tag=" ... ">⏸ Short Pause</button>
+        <button class="tag-btn" type="button" data-tag=" ...... ">⏱ Long Pause</button>
+      </div>
+      <label>Dialogue Text (Hindi / English / Gujarati)</label>
+      <textarea id="genText" placeholder="[calm] Duniya mein kuch log shanti chahte hain... [angry] Lekin asli takat toh andhere mein chhupi hoti hai!"></textarea>
+
+      <div class="row">
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Voice Speed</span><span id="speedVal">0.90x</span></div>
+          <input type="range" id="speed" min="0.7" max="1.2" step="0.05" value="0.90" />
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-head"><span>Deep Pitch (Semitones)</span><span id="pitchVal">-1.0</span></div>
+          <input type="range" id="pitch" min="-4" max="4" step="0.5" value="-1.0" />
+        </div>
+      </div>
+
+      <button class="btn" id="generateBtn" type="button">Generate Real Anime Voice</button>
+      <div class="status" id="status">Ready. Colab URL ane Reference Audio upload karo.</div>
+      <audio id="audioPlayer" controls style="display:none;"></audio>
+      <a id="downloadLink" class="download-link" download="anime_voice.wav">Download WAV Audio</a>
+    </div>
+  </div>
+
+  <script>
+    const apiUrlInput = document.getElementById('apiUrl');
+    const charNameInput = document.getElementById('charName');
+    const refAudioInput = document.getElementById('refAudio');
+    const refTextInput = document.getElementById('refText');
+    const genTextInput = document.getElementById('genText');
+    const speedInput = document.getElementById('speed');
+    const pitchInput = document.getElementById('pitch');
+    const speedVal = document.getElementById('speedVal');
+    const pitchVal = document.getElementById('pitchVal');
+    const generateBtn = document.getElementById('generateBtn');
+    const statusEl = document.getElementById('status');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const downloadLink = document.getElementById('downloadLink');
+    const charListEl = document.getElementById('charList');
+    const saveCharBtn = document.getElementById('saveCharBtn');
+
+    apiUrlInput.value = localStorage.getItem('sb_voice_api_url') || '';
+    apiUrlInput.addEventListener('change', () => localStorage.setItem('sb_voice_api_url', apiUrlInput.value.trim()));
+
+    speedInput.addEventListener('input', () => speedVal.textContent = `${parseFloat(speedInput.value).toFixed(2)}x`);
+    pitchInput.addEventListener('input', () => pitchVal.textContent = `${parseFloat(pitchInput.value).toFixed(1)}`);
+
+    document.querySelectorAll('.tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.tag;
+        const start = genTextInput.selectionStart;
+        const end = genTextInput.selectionEnd;
+        const text = genTextInput.value;
+        genTextInput.value = text.substring(0, start) + tag + text.substring(end);
+        genTextInput.focus();
+        genTextInput.selectionStart = genTextInput.selectionEnd = start + tag.length;
+      });
+    });
+
+    let presets = JSON.parse(localStorage.getItem('sb_char_presets') || '[]');
+    function renderPresets() {
+      charListEl.innerHTML = '';
+      presets.forEach((p, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'char-chip';
+        chip.innerHTML = `<span>${p.name}</span> <span class="del" data-idx="${idx}">×</span>`;
+        chip.addEventListener('click', (e) => {
+          if (e.target.classList.contains('del')) {
+            presets.splice(idx, 1);
+            localStorage.setItem('sb_char_presets', JSON.stringify(presets));
+            renderPresets();
+            return;
+          }
+          charNameInput.value = p.name;
+          refTextInput.value = p.refText;
+          statusEl.textContent = `Preset "${p.name}" loaded. Have eno audio clip upload karo.`;
+        });
+        charListEl.appendChild(chip);
+      });
+    }
+    renderPresets();
+
+    saveCharBtn.addEventListener('click', () => {
+      const name = charNameInput.value.trim();
+      const refText = refTextInput.value.trim();
+      if (!name) return alert('Character nu naam lakho.');
+      presets.push({ name, refText });
+      localStorage.setItem('sb_char_presets', JSON.stringify(presets));
+      renderPresets();
+    });
+
+    generateBtn.addEventListener('click', async () => {
+      const baseUrl = apiUrlInput.value.trim().replace(/\/+$/, '');
+      const file = refAudioInput.files[0];
+      const refText = refTextInput.value.trim();
+      const genText = genTextInput.value.trim();
+
+      if (!baseUrl) return alert('Colab TryCloudflare URL nakho.');
+      if (!file) return alert('Character no Reference Audio upload karo.');
+      if (!genText) return alert('Dialogue text lakho.');
+
+      generateBtn.disabled = true;
+      statusEl.textContent = 'AI voice generate thai rahi chhe (10–25 sec wait karo)...';
+      audioPlayer.style.display = 'none';
+      downloadLink.style.display = 'none';
+
+      try {
+        const formData = new FormData();
+        formData.append('ref_audio', file);
+        formData.append('ref_text', refText);
+        formData.append('gen_text', genText);
+        formData.append('speed', speedInput.value);
+        formData.append('pitch', pitchInput.value);
+
+        const res = await fetch(`${baseUrl}/generate`, {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+
+        audioPlayer.src = url;
+        audioPlayer.style.display = 'block';
+        audioPlayer.play();
+
+        downloadLink.href = url;
+        downloadLink.download = `${(charNameInput.value.trim() || 'anime_voice').replace(/\s+/g, '_')}.wav`;
+        downloadLink.style.display = 'block';
+        statusEl.textContent = 'Done! Tamari anime voice ready chhe.';
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}. Check karo ke Colab cell chalu chhe ne URL sachi chhe.`;
+      } finally {
+        generateBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
